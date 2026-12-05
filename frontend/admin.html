@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fast Cook — Admin Control Panel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+
+  <!-- Admin Login Screen -->
+  <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-8 shadow-2xl">
+      <div class="flex items-center gap-2 mb-6">
+        <span class="bg-[#E23744] text-white font-extrabold px-2.5 py-1 rounded-lg">FC</span>
+        <span class="text-2xl font-extrabold italic">Fast Cook Admin</span>
+      </div>
+      <p class="text-sm text-slate-400 mb-6">Default login: <code class="text-red-400">admin@fastcook.in</code> / <code class="text-red-400">admin123</code></p>
+
+      <form onsubmit="adminLogin(event)" class="space-y-4">
+        <input id="adminEmail" type="email" value="admin@fastcook.in" required class="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-sm outline-none focus:border-red-500" placeholder="Admin Email" />
+        <input id="adminPass" type="password" value="admin123" required class="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-sm outline-none focus:border-red-500" placeholder="Password" />
+        <button type="submit" class="w-full bg-[#E23744] hover:bg-red-600 text-white font-bold py-3 rounded-xl transition">
+          Sign In to Dashboard
+        </button>
+      </form>
+      <p id="loginError" class="text-red-400 text-xs mt-3 hidden"></p>
+    </div>
+  </div>
+
+  <!-- Dashboard Screen -->
+  <div id="dashboard" class="hidden">
+    <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 py-3.5 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <span class="bg-[#E23744] text-white font-extrabold px-2.5 py-1 rounded-lg">FC</span>
+          <span class="text-xl font-extrabold">Fast Cook <span class="text-red-400 font-semibold text-sm">Admin Panel</span></span>
+        </div>
+        <div class="flex items-center gap-3">
+          <button onclick="loadAllData()" class="bg-slate-800 hover:bg-slate-700 px-3.5 py-1.5 rounded-lg text-xs font-bold">↻ Refresh Live Data</button>
+          <button onclick="adminLogout()" class="bg-red-500/20 hover:bg-red-500/30 text-red-400 px-3.5 py-1.5 rounded-lg text-xs font-bold">Logout</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
+          <p class="text-xs text-slate-400">Total Revenue</p>
+          <p id="statRevenue" class="text-2xl font-extrabold text-green-400 mt-1">₹0</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
+          <p class="text-xs text-slate-400">Total Orders</p>
+          <p id="statOrders" class="text-2xl font-extrabold mt-1">0</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
+          <p class="text-xs text-slate-400">Active Orders</p>
+          <p id="statActive" class="text-2xl font-extrabold text-yellow-400 mt-1">0</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
+          <p class="text-xs text-slate-400">Restaurants</p>
+          <p id="statRestaurants" class="text-2xl font-extrabold text-blue-400 mt-1">0</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
+          <p class="text-xs text-slate-400">Customers</p>
+          <p id="statUsers" class="text-2xl font-extrabold text-purple-400 mt-1">0</p>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <div class="flex flex-wrap gap-2 border-b border-slate-800 pb-3">
+        <button onclick="switchTab('orders')" id="tab-orders" class="px-4 py-2 rounded-xl text-sm font-bold bg-[#E23744] text-white">📦 Live Orders</button>
+        <button onclick="switchTab('restaurants')" id="tab-restaurants" class="px-4 py-2 rounded-xl text-sm font-bold bg-slate-800 text-slate-300">🏪 Restaurants</button>
+        <button onclick="switchTab('menu')" id="tab-menu" class="px-4 py-2 rounded-xl text-sm font-bold bg-slate-800 text-slate-300">🍔 Manage Menu</button>
+        <button onclick="switchTab('coupons')" id="tab-coupons" class="px-4 py-2 rounded-xl text-sm font-bold bg-slate-800 text-slate-300">🎟️ Coupons</button>
+      </div>
+
+      <!-- TAB 1: LIVE ORDERS -->
+      <section id="sec-orders" class="space-y-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-800/70 text-slate-400 text-xs uppercase">
+                <tr>
+                  <th class="p-4">Order ID</th>
+                  <th class="p-4">Customer & Address</th>
+                  <th class="p-4">Restaurant & Items</th>
+                  <th class="p-4">Amount</th>
+                  <th class="p-4">Live Status Control</th>
+                </tr>
+              </thead>
+              <tbody id="ordersTableBody" class="divide-y divide-slate-800"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: RESTAURANTS -->
+      <section id="sec-restaurants" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <form onsubmit="addRestaurant(event)" class="bg-slate-900 border border-slate-800 p-5 rounded-2xl space-y-3 h-fit">
+          <h3 class="text-lg font-extrabold">Add New Restaurant</h3>
+          <input id="rName" required placeholder="Restaurant Name" class="w-full px-3.5 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm outline-none" />
+          <input id="rCuisine" required placeholder="Cuisine (e.g. North Indian, Chinese)" class="w-full px-3.5 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm outline-none" />
+          <input id="rAddress" required placeholder="Area / Address" class="w-full px-3.5 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm outline-none" />
+          <input id="rTime" placeholder="Delivery Time (e.g. 25-30 mins)" value="25-30 mins" class="w-full px-3.5 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm outline-none" />
+          <input id="rImg" placeholder="Image URL (optional)" class="w-full px-3.5 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm outline-none" />
+          <button type="submit" class="w-full bg-[#E23744] hover:bg-red-600 text-white font-bold py-2.5 rounded-xl text-sm">+ Add Restaurant</button>
+        </form>
+        <div id="restaurantsAdminList" class="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- TAB 3: MENU MANAGEMENT -->
+      <section id="sec-menu" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <form onsubmit="addMenuItem(event)" class="bg-slate-900 border border-slate-800 p-5 rounded-2xl space-y-3 h-fit">
+          <h3 class="text-lg font-extrabold">Add New Dish</h3>
+          <select id="mRestId" required onchange="loadAdminMenu()" class="w-full px-3.5 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm outline-none"></select>
+          <input id="mName" required placeholder="Dish Name (e.g. Shahi Paneer)" class="w-full px-3.5 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm outline-none" />
+          <input id="mPrice" type="number" required placeholder="Price in ₹ (e.g. 199)" class="w-full px-3.5 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm outline-none" />
+          <input id="mCategory" placeholder="Category (Main Course, Pizza, Sides)" value="Main Course" class="w-full px-3.5 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm outline-none" />
+          <select id="mVeg" class="w-full px-3.5 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm outline-none">
+            <option value="1">🟢 Veg</option>
+            <option value="0">🔴 Non-Veg</option>
+          </select>
+          <input id="mImg" placeholder="Dish Photo URL (optional)" class="w-full px-3.5 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm outline-none" />
+          <button type="submit" class="w-full bg-[#E23744] hover:bg-red-600 text-white font-bold py-2.5 rounded-xl text-sm">+ Add Dish to Menu</button>
+        </form>
+
+        <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-5">
+          <h3 class="text-lg font-extrabold mb-4">Selected Restaurant Menu</h3>
+          <div id="adminMenuList" class="space-y-3"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: COUPONS MANAGEMENT -->
+      <section id="sec-coupons" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <form onsubmit="addCoupon(event)" class="bg-slate-900 border border-slate-800 p-5 rounded-2xl space-y-3 h-fit">
+          <h3 class="text-lg font-extrabold">Create New Coupon</h3>
+          <input id="cCode" required placeholder="Coupon Code (e.g. PARTY100)" class="w-full px-3.5 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm uppercase outline-none" />
+          <select id="cType" class="w-full px-3.5 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm outline-none">
+            <option value="PERCENT">Percentage Discount (%)</option>
+            <option value="FLAT">Flat Discount (₹)</option>
+          </select>
+          <input id="cValue" type="number" required placeholder="Discount Value (e.g. 20 or 50)" class="w-full px-3.5 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm outline-none" />
+          <input id="cMinOrder" type="number" required value="150" placeholder="Min Order Value (₹)" class="w-full px-3.5 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm outline-none" />
+          <input id="cMaxDisc" type="number" value="100" placeholder="Max Discount Cap (₹ for %)" class="w-full px-3.5 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm outline-none" />
+          <button type="submit" class="w-full bg-[#E23744] hover:bg-red-600 text-white font-bold py-2.5 rounded-xl text-sm">+ Create Coupon</button>
+        </form>
+
+        <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-5">
+          <h3 class="text-lg font-extrabold mb-4">Active & Inactive Coupons</h3>
+          <div id="adminCouponsList" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="fixed bottom-5 right-5 bg-white text-slate-900 px-5 py-2.5 rounded-xl text-sm font-bold shadow-lg hidden z-50"></div>
+
+  <script>
+    const API = '/api';
+    let adminToken = localStorage.getItem('fc_admin_token') || '';
+    let allRestaurants = [];
+
+    function toast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 2500);
+    }
+
+    async function adminLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('adminEmail').value;
+      const password = document.getElementById('adminPass').value;
+      const errEl = document.getElementById('loginError');
+      errEl.classList.add('hidden');
+
+      try {
+        const res = await fetch(`${API}/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+        if (!res.ok || data.user.role !== 'admin') {
+          errEl.textContent = data.error || 'Sirf Admin account se login kar sakte hain';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        adminToken = data.token;
+        localStorage.setItem('fc_admin_token', adminToken);
+        initDashboard();
+      } catch {
+        errEl.textContent = 'Backend server band hai (localhost:5000 check karein)';
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    function adminLogout() {
+      localStorage.removeItem('fc_admin_token');
+      adminToken = '';
+      document.getElementById('dashboard').classList.add('hidden');
+      document.getElementById('loginScreen').classList.remove('hidden');
+    }
+
+    function switchTab(tab) {
+      ['orders', 'restaurants', 'menu', 'coupons'].forEach(t => {
+        document.getElementById(`sec-${t}`).classList.toggle('hidden', t !== tab);
+        document.getElementById(`tab-${t}`).className = t === tab
+          ? 'px-4 py-2 rounded-xl text-sm font-bold bg-[#E23744] text-white'
+          : 'px-4 py-2 rounded-xl text-sm font-bold bg-slate-800 text-slate-300';
+      });
+    }
+
+    async function loadAllData() {
+      const headers = { 'Authorization': `Bearer ${adminToken}` };
+      const [statsRes, ordersRes, restRes, coupRes] = await Promise.all([
+        fetch(`${API}/admin/stats`, { headers }),
+        fetch(`${API}/admin/orders`, { headers }),
+        fetch(`${API}/restaurants`),
+        fetch(`${API}/admin/coupons`, { headers })
+      ]);
+
+      if (statsRes.status === 401 || statsRes.status === 403) return adminLogout();
+
+      const stats = await statsRes.json();
+      document.getElementById('statRevenue').textContent = `₹${stats.revenue}`;
+      document.getElementById('statOrders').textContent = stats.total_orders;
+      document.getElementById('statActive').textContent = stats.active_orders;
+      document.getElementById('statRestaurants').textContent = stats.total_restaurants;
+      document.getElementById('statUsers').textContent = stats.total_users;
+
+      const orders = await ordersRes.json();
+      const tbody = document.getElementById('ordersTableBody');
+      if (!orders.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="p-8 text-center text-slate-500">Abhi koi order nahi aaya hai.</td></tr>';
+      } else {
+        const statuses = ['Placed', 'Preparing', 'Out for Delivery', 'Delivered', 'Cancelled'];
+        tbody.innerHTML = orders.map(o => `
+          <tr class="hover:bg-slate-800/40">
+            <td class="p-4 font-bold text-red-400">#${o.id}</td>
+            <td class="p-4">
+              <div class="font-bold">${o.customer_name}</div>
+              <div class="text-xs text-slate-400">📞 ${o.customer_phone}</div>
+              <div class="text-xs text-slate-400">📍 ${o.delivery_address}</div>
+            </td>
+            <td class="p-4">
+              <div class="font-bold text-slate-200">${o.restaurant_name}</div>
+              <div class="text-xs text-slate-400 mt-0.5">${o.items.map(i => `${i.quantity}× ${i.name}`).join(', ')}</div>
+              ${o.delivery_boy_name ? `<div class="text-[11px] text-emerald-400 mt-0.5">🛵 Rider: ${o.delivery_boy_name}</div>` : ''}
+            </td>
+            <td class="p-4">
+              <div class="font-extrabold text-green-400">₹${o.total_amount}</div>
+              <div class="text-xs text-slate-400">${o.payment_method}</div>
+              ${o.coupon_code ? `<div class="text-[11px] text-yellow-400 font-bold">🎟️ ${o.coupon_code} (-₹${o.discount_amount})</div>` : ''}
+            </td>
+            <td class="p-4">
+              <select onchange="updateOrderStatus(${o.id}, this.value)" class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-bold outline-none">
+                ${statuses.map(s => `<option value="${s}" ${o.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+              </select>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      allRestaurants = await restRes.json();
+      document.getElementById('restaurantsAdminList').innerHTML = allRestaurants.map(r => `
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between">
+              <h4 class="font-extrabold">${r.name}</h4>
+              <span class="text-xs font-bold px-2 py-0.5 rounded-full ${r.is_open ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'}">
+                ${r.is_open ? 'OPEN' : 'CLOSED'}
+              </span>
+            </div>
+            <p class="text-xs text-slate-400 mt-1">${r.cuisine} • ${r.address}</p>
+          </div>
+          <button onclick="toggleRestaurant(${r.id})" class="mt-4 w-full bg-slate-800 hover:bg-slate-700 text-xs font-bold py-2 rounded-xl">
+            ${r.is_open ? 'Mark Closed' : 'Mark Open'}
+          </button>
+        </div>
+      `).join('');
+
+      const select = document.getElementById('mRestId');
+      const prev = select.value;
+      select.innerHTML = allRestaurants.map(r => `<option value="${r.id}">${r.name}</option>`).join('');
+      if (prev) select.value = prev;
+      if (allRestaurants.length) loadAdminMenu();
+
+      // Render Coupons
+      const coupons = await coupRes.json();
+      const cBox = document.getElementById('adminCouponsList');
+      if (!coupons.length) {
+        cBox.innerHTML = '<p class="text-slate-500 text-sm">Koi coupon nahi bana hai.</p>';
+      } else {
+        cBox.innerHTML = coupons.map(c => `
+          <div class="bg-slate-800/60 border border-slate-700 rounded-2xl p-4 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="font-extrabold text-base tracking-wider text-yellow-400">🎟️ ${c.code}</span>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${c.is_active ? 'bg-green-500/20 text-green-400' : 'bg-slate-700 text-slate-400'}">
+                  ${c.is_active ? 'ACTIVE' : 'OFF'}
+                </span>
+              </div>
+              <p class="text-sm font-bold text-white mt-2">
+                ${c.discount_type === 'PERCENT' ? `${c.discount_value}% OFF (Max ₹${c.max_discount})` : `Flat ₹${c.discount_value} OFF`}
+              </p>
+              <p class="text-xs text-slate-400 mt-0.5">Min order: ₹${c.min_order}</p>
+            </div>
+            <div class="flex gap-2 mt-4">
+              <button onclick="toggleCoupon(${c.id})" class="flex-1 bg-slate-700 hover:bg-slate-600 text-xs font-bold py-1.5 rounded-lg">
+                ${c.is_active ? 'Disable' : 'Enable'}
+              </button>
+              <button onclick="deleteCoupon(${c.id})" class="bg-red-500/20 hover:bg-red-500 text-red-400 hover:text-white text-xs font-bold px-3 py-1.5 rounded-lg">
+                Delete
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    async function updateOrderStatus(id, status) {
+      await fetch(`${API}/admin/orders/${id}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${adminToken}` },
+        body: JSON.stringify({ status })
+      });
+      toast(`Order #${id} updated to ${status}`);
+      loadAllData();
+    }
+
+    async function addRestaurant(e) {
+      e.preventDefault();
+      await fetch(`${API}/admin/restaurants`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${adminToken}` },
+        body: JSON.stringify({
+          name: document.getElementById('rName').value,
+          cuisine: document.getElementById('rCuisine').value,
+          address: document.getElementById('rAddress').value,
+          delivery_time: document.getElementById('rTime').value,
+          image_url: document.getElementById('rImg').value
+        })
+      });
+      e.target.reset();
+      toast('Restaurant added!');
+      loadAllData();
+    }
+
+    async function toggleRestaurant(id) {
+      await fetch(`${API}/admin/restaurants/${id}/toggle`, {
+        method: 'PATCH',
+        headers: { 'Authorization': `Bearer ${adminToken}` }
+      });
+      toast('Restaurant status toggled');
+      loadAllData();
+    }
+
+    async function loadAdminMenu() {
+      const restId = document.getElementById('mRestId').value;
+      if (!restId) return;
+      const res = await fetch(`${API}/restaurants/${restId}`);
+      const data = await res.json();
+      const box = document.getElementById('adminMenuList');
+      if (!data.menu.length) {
+        box.innerHTML = '<p class="text-slate-500 text-sm">Is restaurant mein abhi koi dish nahi hai.</p>';
+        return;
+      }
+      box.innerHTML = data.menu.map(m => `
+        <div class="flex items-center justify-between bg-slate-800/60 p-3 rounded-xl border border-slate-800">
+          <div>
+            <span class="text-xs mr-1">${m.is_veg ? '🟢' : '🔴'}</span>
+            <span class="font-bold text-sm">${m.name}</span>
+            <span class="text-xs text-slate-400 ml-2">(${m.category})</span>
+            <div class="text-xs font-extrabold text-green-400 mt-0.5">₹${m.price}</div>
+          </div>
+          <button onclick="deleteDish(${m.id})" class="text-xs font-bold bg-red-500/20 hover:bg-red-500 text-red-400 hover:text-white px-3 py-1.5 rounded-lg transition">Delete</button>
+        </div>
+      `).join('');
+    }
+
+    async function addMenuItem(e) {
+      e.preventDefault();
+      await fetch(`${API}/admin/menu`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${adminToken}` },
+        body: JSON.stringify({
+          restaurant_id: document.getElementById('mRestId').value,
+          name: document.getElementById('mName').value,
+          price: Number(document.getElementById('mPrice').value),
+          category: document.getElementById('mCategory').value,
+          is_veg: document.getElementById('mVeg').value === '1',
+          image_url: document.getElementById('mImg').value
+        })
+      });
+      document.getElementById('mName').value = '';
+      document.getElementById('mPrice').value = '';
+      document.getElementById('mImg').value = '';
+      toast('Dish added to menu!');
+      loadAdminMenu();
+    }
+
+    async function deleteDish(id) {
+      await fetch(`${API}/admin/menu/${id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${adminToken}` }
+      });
+      toast('Dish deleted');
+      loadAdminMenu();
+    }
+
+    async function addCoupon(e) {
+      e.preventDefault();
+      const res = await fetch(`${API}/admin/coupons`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${adminToken}` },
+        body: JSON.stringify({
+          code: document.getElementById('cCode').value,
+          discount_type: document.getElementById('cType').value,
+          discount_value: document.getElementById('cValue').value,
+          min_order: document.getElementById('cMinOrder').value,
+          max_discount: document.getElementById('cMaxDisc').value
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) return toast(data.error || 'Error');
+      e.target.reset();
+      toast(data.message);
+      loadAllData();
+    }
+
+    async function toggleCoupon(id) {
+      await fetch(`${API}/admin/coupons/${id}/toggle`, {
+        method: 'PATCH',
+        headers: { 'Authorization': `Bearer ${adminToken}` }
+      });
+      toast('Coupon status updated');
+      loadAllData();
+    }
+
+    async function deleteCoupon(id) {
+      await fetch(`${API}/admin/coupons/${id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${adminToken}` }
+      });
+      toast('Coupon deleted');
+      loadAllData();
+    }
+
+    function initDashboard() {
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('dashboard').classList.remove('hidden');
+      loadAllData();
+    }
+
+    if (adminToken) initDashboard();
+  </script>
+</body>
+</html>

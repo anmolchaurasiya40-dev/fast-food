@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fast Cook — Delivery Partner App</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen">
+
+  <!-- Rider Login / Register Screen -->
+  <div id="authScreen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-zinc-800 rounded-3xl max-w-md w-full p-7 shadow-2xl">
+      <div class="flex items-center gap-2.5 mb-2">
+        <span class="bg-emerald-500 text-zinc-950 font-extrabold text-lg px-2.5 py-1 rounded-xl">🛵 FC</span>
+        <div>
+          <h1 class="text-xl font-extrabold">Fast Cook Rider</h1>
+          <p class="text-xs text-zinc-400">Delivery Partner Portal</p>
+        </div>
+      </div>
+
+      <p id="defaultHint" class="text-xs text-zinc-400 bg-zinc-800/70 p-3 rounded-xl my-4">
+        Demo Rider Login: <span class="text-emerald-400 font-bold">rider@fastcook.in</span> / <span class="text-emerald-400 font-bold">rider123</span>
+      </p>
+
+      <form onsubmit="handleRiderAuth(event)" class="space-y-3">
+        <input id="rName" type="text" placeholder="Full Name" class="hidden w-full px-4 py-2.5 bg-zinc-800 border border-zinc-700 rounded-xl text-sm outline-none focus:border-emerald-500" />
+        <input id="rPhone" type="text" placeholder="Mobile Number" class="hidden w-full px-4 py-2.5 bg-zinc-800 border border-zinc-700 rounded-xl text-sm outline-none focus:border-emerald-500" />
+        <input id="rEmail" type="email" value="rider@fastcook.in" required placeholder="Rider Email" class="w-full px-4 py-2.5 bg-zinc-800 border border-zinc-700 rounded-xl text-sm outline-none focus:border-emerald-500" />
+        <input id="rPass" type="password" value="rider123" required placeholder="Password" class="w-full px-4 py-2.5 bg-zinc-800 border border-zinc-700 rounded-xl text-sm outline-none focus:border-emerald-500" />
+
+        <button id="authBtn" type="submit" class="w-full bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold py-3 rounded-xl transition">
+          Go Online & Login
+        </button>
+      </form>
+
+      <p id="authErr" class="text-red-400 text-xs mt-3 hidden"></p>
+
+      <p class="text-center text-xs text-zinc-400 mt-5">
+        <span id="toggleText">New Delivery Partner?</span>
+        <button onclick="toggleMode()" id="toggleBtn" class="text-emerald-400 font-bold hover:underline ml-1">Join as Rider</button>
+      </p>
+    </div>
+  </div>
+
+  <!-- Rider Main Dashboard -->
+  <div id="riderApp" class="hidden max-w-2xl mx-auto pb-16">
+    <!-- Sticky Header -->
+    <header class="sticky top-0 z-30 bg-zinc-900/95 backdrop-blur border-b border-zinc-800 px-4 py-3.5 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        <div>
+          <h2 id="riderNameDisplay" class="font-extrabold text-sm">Rider</h2>
+          <p class="text-[11px] text-emerald-400 font-semibold">ONLINE • Accepting Orders</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="loadDashboard()" class="bg-zinc-800 hover:bg-zinc-700 px-3 py-1.5 rounded-xl text-xs font-bold">↻ Refresh</button>
+        <button onclick="logout()" class="bg-red-500/15 text-red-400 hover:bg-red-500/25 px-3 py-1.5 rounded-xl text-xs font-bold">Logout</button>
+      </div>
+    </header>
+
+    <main class="p-4 space-y-5">
+      <!-- Earnings & Stats Strip -->
+      <div class="grid grid-cols-3 gap-3">
+        <div class="bg-gradient-to-br from-emerald-500/20 to-emerald-900/10 border border-emerald-500/30 rounded-2xl p-3.5">
+          <p class="text-[11px] text-emerald-300 font-semibold">Total Earnings</p>
+          <p id="statEarnings" class="text-2xl font-extrabold text-emerald-400 mt-1">₹0</p>
+          <p class="text-[10px] text-zinc-400 mt-0.5">₹30 / delivery</p>
+        </div>
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-3.5">
+          <p class="text-[11px] text-zinc-400 font-semibold">Active Trip</p>
+          <p id="statActive" class="text-2xl font-extrabold text-yellow-400 mt-1">0</p>
+          <p class="text-[10px] text-zinc-500 mt-0.5">Out for delivery</p>
+        </div>
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-3.5">
+          <p class="text-[11px] text-zinc-400 font-semibold">Delivered</p>
+          <p id="statCompleted" class="text-2xl font-extrabold text-white mt-1">0</p>
+          <p class="text-[10px] text-zinc-500 mt-0.5">Completed trips</p>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="grid grid-cols-3 gap-2 bg-zinc-900 p-1.5 rounded-2xl border border-zinc-800">
+        <button onclick="switchTab('available')" id="tab-available" class="py-2 rounded-xl text-xs font-extrabold bg-emerald-500 text-zinc-950">
+          🔔 New (<span id="badgeAvail">0</span>)
+        </button>
+        <button onclick="switchTab('active')" id="tab-active" class="py-2 rounded-xl text-xs font-extrabold text-zinc-400">
+          🛵 Active (<span id="badgeActive">0</span>)
+        </button>
+        <button onclick="switchTab('completed')" id="tab-completed" class="py-2 rounded-xl text-xs font-extrabold text-zinc-400">
+          ✅ History
+        </button>
+      </div>
+
+      <!-- Tab 1: New Available Pickups -->
+      <section id="sec-available" class="space-y-4"></section>
+
+      <!-- Tab 2: Active Deliveries -->
+      <section id="sec-active" class="hidden space-y-4"></section>
+
+      <!-- Tab 3: Completed History -->
+      <section id="sec-completed" class="hidden space-y-3"></section>
+    </main>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-emerald-400 text-zinc-950 px-5 py-2.5 rounded-xl text-sm font-extrabold shadow-xl hidden z-50"></div>
+
+  <script>
+    const API = '/api';
+    let riderToken = localStorage.getItem('fc_rider_token') || '';
+    let riderUser = JSON.parse(localStorage.getItem('fc_rider_user') || 'null');
+    let isRegister = false;
+    let pollTimer = null;
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 2800);
+    }
+
+    function toggleMode() {
+      isRegister = !isRegister;
+      document.getElementById('rName').classList.toggle('hidden', !isRegister);
+      document.getElementById('rPhone').classList.toggle('hidden', !isRegister);
+      document.getElementById('defaultHint').classList.toggle('hidden', isRegister);
+      document.getElementById('authBtn').textContent = isRegister ? 'Create Rider Account' : 'Go Online & Login';
+      document.getElementById('toggleText').textContent = isRegister ? 'Already registered?' : 'New Delivery Partner?';
+      document.getElementById('toggleBtn').textContent = isRegister ? 'Login Here' : 'Join as Rider';
+      if (isRegister) {
+        document.getElementById('rEmail').value = '';
+        document.getElementById('rPass').value = '';
+      } else {
+        document.getElementById('rEmail').value = 'rider@fastcook.in';
+        document.getElementById('rPass').value = 'rider123';
+      }
+    }
+
+    async function handleRiderAuth(e) {
+      e.preventDefault();
+      const err = document.getElementById('authErr');
+      err.classList.add('hidden');
+
+      const email = document.getElementById('rEmail').value.trim();
+      const password = document.getElementById('rPass').value;
+      const body = isRegister
+        ? { name: document.getElementById('rName').value.trim(), phone: document.getElementById('rPhone').value.trim(), email, password }
+        : { email, password };
+
+      try {
+        const res = await fetch(`${API}/auth/${isRegister ? 'register-rider' : 'login'}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        if (!res.ok || data.user.role !== 'delivery') {
+          err.textContent = data.error || 'Sirf Delivery Partner account se login karein';
+          err.classList.remove('hidden');
+          return;
+        }
+        riderToken = data.token;
+        riderUser = data.user;
+        localStorage.setItem('fc_rider_token', riderToken);
+        localStorage.setItem('fc_rider_user', JSON.stringify(riderUser));
+        startRiderApp();
+      } catch {
+        err.textContent = 'Backend server connect nahi ho raha (localhost:5000 check karein)';
+        err.classList.remove('hidden');
+      }
+    }
+
+    function logout() {
+      clearInterval(pollTimer);
+      localStorage.removeItem('fc_rider_token');
+      localStorage.removeItem('fc_rider_user');
+      riderToken = '';
+      riderUser = null;
+      document.getElementById('riderApp').classList.add('hidden');
+      document.getElementById('authScreen').classList.remove('hidden');
+    }
+
+    function switchTab(tab) {
+      ['available', 'active', 'completed'].forEach(t => {
+        document.getElementById(`sec-${t}`).classList.toggle('hidden', t !== tab);
+        document.getElementById(`tab-${t}`).className = t === tab
+          ? 'py-2 rounded-xl text-xs font-extrabold bg-emerald-500 text-zinc-950'
+          : 'py-2 rounded-xl text-xs font-extrabold text-zinc-400';
+      });
+    }
+
+    async function loadDashboard() {
+      try {
+        const res = await fetch(`${API}/delivery/dashboard`, {
+          headers: { 'Authorization': `Bearer ${riderToken}` }
+        });
+        if (res.status === 401 || res.status === 403) return logout();
+        const data = await res.json();
+
+        document.getElementById('statEarnings').textContent = `₹${data.stats.earnings}`;
+        document.getElementById('statActive').textContent = data.stats.active_count;
+        document.getElementById('statCompleted').textContent = data.stats.completed_count;
+        document.getElementById('badgeAvail').textContent = data.stats.available_count;
+        document.getElementById('badgeActive').textContent = data.stats.active_count;
+
+        // Render Available Orders
+        const availBox = document.getElementById('sec-available');
+        if (!data.available.length) {
+          availBox.innerHTML = `
+            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-10 text-center text-zinc-500">
+              <div class="text-4xl mb-2">🛵</div>
+              <p class="font-bold text-sm">Abhi koi naya pickup order nahi hai</p>
+              <p class="text-xs mt-1">Customer order karte hi yahan automatic show hoga.</p>
+            </div>`;
+        } else {
+          availBox.innerHTML = data.available.map(o => `
+            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="bg-yellow-500/20 text-yellow-400 text-xs font-extrabold px-2.5 py-1 rounded-lg">ORDER #${o.id} • ${o.status}</span>
+                <span class="text-emerald-400 font-extrabold text-sm">Earn ₹30</span>
+              </div>
+
+              <div class="bg-zinc-800/60 p-3 rounded-xl space-y-1.5 text-xs">
+                <div><span class="text-zinc-400">🏪 PICKUP:</span> <span class="font-bold text-white">${o.restaurant_name}</span> (${o.restaurant_address})</div>
+                <div><span class="text-zinc-400">📍 DROP:</span> <span class="font-bold text-white">${o.delivery_address}</span></div>
+                <div><span class="text-zinc-400">🍽️ ITEMS:</span> ${o.items.map(i => `${i.quantity}× ${i.name}`).join(', ')}</div>
+              </div>
+
+              <div class="flex items-center justify-between pt-1">
+                <span class="text-xs font-bold ${o.payment_method === 'COD' ? 'text-orange-400' : 'text-emerald-400'}">
+                  ${o.payment_method === 'COD' ? `💵 Collect Cash: ₹${o.total_amount}` : `✅ Paid Online (${o.payment_method})`}
+                </span>
+                <button onclick="acceptOrder(${o.id})" class="bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs px-5 py-2.5 rounded-xl transition">
+                  Accept Pickup →
+                </button>
+              </div>
+            </div>
+          `).join('');
+        }
+
+        // Render Active Deliveries
+        const activeBox = document.getElementById('sec-active');
+        if (!data.active.length) {
+          activeBox.innerHTML = `<div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-10 text-center text-zinc-500 text-sm">Koi active delivery nahi chal rahi. "New" tab se order accept karein.</div>`;
+        } else {
+          activeBox.innerHTML = data.active.map(o => `
+            <div class="bg-zinc-900 border-2 border-emerald-500/40 rounded-2xl p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="bg-emerald-500/20 text-emerald-400 text-xs font-extrabold px-2.5 py-1 rounded-lg">OUT FOR DELIVERY • #${o.id}</span>
+                <span class="text-xs font-bold px-2.5 py-1 rounded-lg ${o.payment_method === 'COD' ? 'bg-orange-500/20 text-orange-300' : 'bg-blue-500/20 text-blue-300'}">
+                  ${o.payment_method === 'COD' ? `Collect ₹${o.total_amount} Cash` : 'Prepaid / UPI'}
+                </span>
+              </div>
+
+              <div class="space-y-1">
+                <p class="text-base font-extrabold text-white">${o.customer_name}</p>
+                <p class="text-xs text-zinc-300">📍 ${o.delivery_address}</p>
+                <p class="text-xs text-zinc-400">🏪 From: ${o.restaurant_name}</p>
+                <p class="text-xs text-zinc-400">🍽️ ${o.items.map(i => `${i.quantity}× ${i.name}`).join(', ')}</p>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <a href="tel:${o.customer_phone}" class="bg-zinc-800 hover:bg-zinc-700 text-center py-2.5 rounded-xl text-xs font-bold">
+                  📞 Call Customer
+                </a>
+                <a target="_blank" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.delivery_address)}"
+                  class="bg-zinc-800 hover:bg-zinc-700 text-center py-2.5 rounded-xl text-xs font-bold">
+                  🗺️ Open Maps
+                </a>
+              </div>
+
+              <button onclick="markDelivered(${o.id})" class="w-full bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold py-3 rounded-xl text-sm transition">
+                ✅ Mark Order Delivered (+₹30)
+              </button>
+            </div>
+          `).join('');
+        }
+
+        // Render Completed History
+        const compBox = document.getElementById('sec-completed');
+        if (!data.completed.length) {
+          compBox.innerHTML = `<div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-8 text-center text-zinc-500 text-sm">Abhi tak koi delivery complete nahi hui hai.</div>`;
+        } else {
+          compBox.innerHTML = data.completed.map(o => `
+            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-3.5 flex items-center justify-between">
+              <div>
+                <p class="text-sm font-extrabold">Order #${o.id} • ${o.restaurant_name}</p>
+                <p class="text-xs text-zinc-400">${o.customer_name} • ${o.delivery_address}</p>
+              </div>
+              <div class="text-right">
+                <span class="text-xs font-extrabold text-emerald-400">+₹30 Earned</span>
+                <p class="text-[11px] text-zinc-500">Order ₹${o.total_amount}</p>
+              </div>
+            </div>
+          `).join('');
+        }
+      } catch {
+        showToast('Server se connect nahi ho paaya');
+      }
+    }
+
+    async function acceptOrder(id) {
+      const res = await fetch(`${API}/delivery/orders/${id}/accept`, {
+        method: 'PATCH',
+        headers: { 'Authorization': `Bearer ${riderToken}` }
+      });
+      const data = await res.json();
+      if (!res.ok) return showToast(data.error || 'Accept failed');
+      showToast(data.message);
+      switchTab('active');
+      loadDashboard();
+    }
+
+    async function markDelivered(id) {
+      const res = await fetch(`${API}/delivery/orders/${id}/deliver`, {
+        method: 'PATCH',
+        headers: { 'Authorization': `Bearer ${riderToken}` }
+      });
+      const data = await res.json();
+      if (!res.ok) return showToast(data.error || 'Error');
+      showToast(data.message);
+      switchTab('completed');
+      loadDashboard();
+    }
+
+    function startRiderApp() {
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('riderApp').classList.remove('hidden');
+      document.getElementById('riderNameDisplay').textContent = riderUser.name;
+      loadDashboard();
+      // Har 10 second mein naye orders auto-check karega
+      clearInterval(pollTimer);
+      pollTimer = setInterval(loadDashboard, 10000);
+    }
+
+    if (riderToken && riderUser) startRiderApp();
+  </script>
+</body>
+</html>

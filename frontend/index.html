@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fast Cook — Order Food Online</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .brand-red {
+      background-color: #E23744;
+    }
+
+    .brand-red-text {
+      color: #E23744;
+    }
+
+    .brand-red:hover {
+      background-color: #cb202d;
+    }
+  </style>
+</head>
+
+<body class="bg-gray-50 text-gray-900">
+
+  <!-- FAST COOK AI CHATBOT -->
+
+  <style>
+    #fc-chat-button {
+      position: fixed;
+      right: 25px;
+      bottom: 25px;
+      width: 60px;
+      height: 60px;
+      border: none;
+      border-radius: 50%;
+      background: #ef4935;
+      color: white;
+      font-size: 27px;
+      cursor: pointer;
+      z-index: 9999;
+      box-shadow: 0 5px 20px #0003;
+    }
+
+    #fc-chat-box {
+      position: fixed;
+      right: 25px;
+      bottom: 100px;
+      width: 350px;
+      max-width: calc(100vw - 30px);
+      height: 480px;
+      max-height: calc(100vh - 130px);
+      background: white;
+      border-radius: 18px;
+      box-shadow: 0 8px 35px #0003;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 9999;
+      font-family: Arial, sans-serif;
+    }
+
+    #fc-chat-header {
+      background: #ef4935;
+      color: white;
+      padding: 17px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    #fc-chat-header button {
+      background: none;
+      border: none;
+      color: white;
+      font-size: 22px;
+      cursor: pointer;
+    }
+
+    #fc-chat-messages {
+      flex: 1;
+      padding: 15px;
+      overflow-y: auto;
+      background: #f7f7f7;
+    }
+
+    .fc-message {
+      padding: 11px 13px;
+      margin-bottom: 12px;
+      border-radius: 13px;
+      max-width: 85%;
+      font-size: 14px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .fc-bot {
+      background: white;
+      color: #222;
+      border: 1px solid #eee;
+    }
+
+    .fc-user {
+      background: #ef4935;
+      color: white;
+      margin-left: auto;
+    }
+
+    #fc-chat-form {
+      display: flex;
+      padding: 12px;
+      gap: 8px;
+      border-top: 1px solid #eee;
+    }
+
+    #fc-chat-input {
+      flex: 1;
+      min-width: 0;
+      padding: 12px;
+      border: 1px solid #ddd;
+      border-radius: 25px;
+      outline: none;
+    }
+
+    #fc-chat-form button {
+      border: none;
+      background: #ef4935;
+      color: white;
+      border-radius: 50%;
+      width: 43px;
+      height: 43px;
+      cursor: pointer;
+      font-size: 18px;
+    }
+
+    @media(max-width:480px) {
+      #fc-chat-box {
+        right: 15px;
+        bottom: 85px;
+        width: calc(100vw - 30px);
+      }
+    }
+  </style>
+
+  <button id="fc-chat-button" aria-label="Open Fast Cook AI">
+    🤖
+  </button>
+
+  <div id="fc-chat-box">
+    <div id="fc-chat-header">
+      <div>
+        <strong>🤖 Fast Cook AI</strong>
+        <div style="font-size:12px;margin-top:4px">
+          Your Food Assistant
+        </div>
+      </div>
+      <button id="fc-chat-close" aria-label="Close chat">×</button>
+    </div>
+
+    <div id="fc-chat-messages">
+      <div class="fc-message fc-bot">
+        Hello! 👋 Welcome to Fast Cook.
+
+        What would you like to eat today?
+      </div>
+    </div>
+
+    <form id="fc-chat-form">
+      <input id="fc-chat-input" type="text" placeholder="Ask about food..." maxlength="500" required>
+      <button type="submit">➤</button>
+    </form>
+  </div>
+
+  <script>
+    const chatButton = document.getElementById('fc-chat-button');
+    const chatBox = document.getElementById('fc-chat-box');
+    const chatClose = document.getElementById('fc-chat-close');
+    const chatForm = document.getElementById('fc-chat-form');
+    const chatInput = document.getElementById('fc-chat-input');
+    const chatMessages = document.getElementById('fc-chat-messages');
+
+    chatButton.addEventListener('click', () => {
+      chatBox.style.display = 'flex';
+      chatInput.focus();
+    });
+
+    chatClose.addEventListener('click', () => {
+      chatBox.style.display = 'none';
+    });
+
+    function addMessage(message, sender) {
+      const div = document.createElement('div');
+
+      div.className = 'fc-message ' +
+        (sender === 'user' ? 'fc-user' : 'fc-bot');
+
+      div.textContent = message;
+
+      chatMessages.appendChild(div);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    chatForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+
+      const message = chatInput.value.trim();
+
+      if (!message) return;
+
+      addMessage(message, 'user');
+
+      chatInput.value = '';
+      chatInput.disabled = true;
+
+      const loading = document.createElement('div');
+      loading.className = 'fc-message fc-bot';
+      loading.textContent = 'Thinking...';
+
+      chatMessages.appendChild(loading);
+
+      try {
+        const response = await fetch(
+      const API = '/api';
+        {
+          method: 'POST',
+            headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ message })
+        }
+    );
+
+    const data = await response.json();
+
+    loading.remove();
+
+    if (!response.ok) {
+      throw new Error(data.error || 'Chat unavailable');
+    }
+
+    addMessage(data.reply || 'Please try again.', 'bot');
+
+  } catch (error) {
+      loading.remove();
+
+      addMessage(
+        'Sorry! Server connect nahi ho raha. Please try again.',
+        'bot'
+      );
+
+      console.error(error);
+
+    } finally {
+      chatInput.disabled = false;
+      chatInput.focus();
+    }
+});
+  </script>
+
+
+  <!-- Navbar -->
+  <header class="sticky top-0 z-40 bg-white border-b border-gray-200 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-2 cursor-pointer" onclick="showHome()">
+        <span class="brand-red text-white font-extrabold text-xl px-2.5 py-1 rounded-lg tracking-tight">FC</span>
+        <span class="text-2xl font-extrabold italic tracking-tight text-gray-900">Fast Cook</span>
+      </div>
+
+      <div
+        class="hidden md:flex flex-1 max-w-md items-center bg-gray-100 rounded-xl px-3.5 py-2 border border-transparent focus-within:border-red-400 focus-within:bg-white transition">
+        <span class="text-gray-400 mr-2">🔍</span>
+        <input id="searchInput" type="text" placeholder="Search for restaurant, biryani, pizza..."
+          class="w-full bg-transparent outline-none text-sm" oninput="loadRestaurants(this.value)" />
+      </div>
+
+      <div class="flex items-center gap-3">
+        <button id="ordersBtn" onclick="openOrdersModal()"
+          class="hidden text-sm font-semibold text-gray-700 hover:text-red-600 px-2 py-1">
+          My Orders
+        </button>
+
+        <button onclick="toggleCart(true)"
+          class="relative flex items-center gap-1.5 bg-gray-100 hover:bg-gray-200 px-3.5 py-2 rounded-xl text-sm font-semibold transition">
+          <span>🛒 Cart</span>
+          <span id="cartBadge" class="brand-red text-white text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+        </button>
+
+        <div id="authArea">
+          <button onclick="openAuthModal()"
+            class="brand-red text-white text-sm font-semibold px-4 py-2 rounded-xl transition">
+            Login
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Banner -->
+  <section id="heroSection" class="bg-gradient-to-r from-[#E23744] to-[#ff5e62] text-white">
+    <div class="max-w-6xl mx-auto px-4 py-12 md:py-16 flex flex-col md:flex-row items-center justify-between gap-6">
+      <div>
+        <span
+          class="inline-block bg-white/20 backdrop-blur text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full mb-3">
+          🎟️ Use Code FAST50 for ₹50 OFF
+        </span>
+        <h1 class="text-3xl md:text-5xl font-extrabold leading-tight">
+          Craving something delicious?<br />Order from <span class="underline decoration-yellow-300">Fast Cook</span>
+        </h1>
+        <p class="mt-3 text-white/90 text-sm md:text-base max-w-xl">
+          Discover top-rated restaurants near you with hot meals, live order tracking, and instant coupon discounts.
+        </p>
+        <div class="mt-5 md:hidden flex items-center bg-white rounded-xl px-3 py-2.5 text-gray-900 shadow">
+          <span class="mr-2">🔍</span>
+          <input type="text" placeholder="Search restaurants or dishes..." class="w-full outline-none text-sm"
+            oninput="loadRestaurants(this.value)" />
+        </div>
+      </div>
+      <div class="hidden md:flex gap-3 text-center">
+        <div class="bg-white/15 backdrop-blur rounded-2xl p-4 w-32">
+          <div class="text-3xl">🍕</div>
+          <div class="text-sm font-bold mt-1">Pizza</div>
+        </div>
+        <div class="bg-white/15 backdrop-blur rounded-2xl p-4 w-32">
+          <div class="text-3xl">🍛</div>
+          <div class="text-sm font-bold mt-1">Biryani</div>
+        </div>
+        <div class="bg-white/15 backdrop-blur rounded-2xl p-4 w-32">
+          <div class="text-3xl">🍔</div>
+          <div class="text-sm font-bold mt-1">Burgers</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Content -->
+  <main class="max-w-6xl mx-auto px-4 py-8">
+    <div id="restaurantsView">
+      <div class="flex items-center justify-between mb-6">
+        <div>
+          <h2 class="text-2xl font-extrabold text-gray-900">Top Restaurants Near You</h2>
+          <p class="text-sm text-gray-500">Freshly prepared food delivered to your doorstep</p>
+        </div>
+        <button onclick="loadRestaurants()" class="text-sm font-semibold text-red-600 hover:underline">↻
+          Refresh</button>
+      </div>
+      <div id="restaurantGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    </div>
+
+    <div id="menuView" class="hidden">
+      <button onclick="showHome()"
+        class="mb-5 inline-flex items-center gap-1 text-sm font-semibold text-gray-600 hover:text-red-600">
+        ← Back to all restaurants
+      </button>
+
+      <div id="restaurantHeader" class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden mb-6">
+      </div>
+
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-xl font-extrabold">Menu</h3>
+        <label
+          class="flex items-center gap-2 text-sm font-semibold cursor-pointer bg-white px-3 py-1.5 rounded-xl border">
+          <input id="vegOnlyToggle" type="checkbox" class="accent-green-600 w-4 h-4" onchange="renderMenuItems()" />
+          <span class="text-green-700">🟢 Pure Veg Only</span>
+        </label>
+      </div>
+
+      <div id="menuList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </div>
+  </main>
+
+  <!-- Slide-over Cart Drawer -->
+  <div id="cartDrawer" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/50" onclick="toggleCart(false)"></div>
+    <div class="absolute right-0 top-0 h-full w-full max-w-md bg-white shadow-2xl flex flex-col">
+      <div class="p-5 border-b flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-extrabold">Your Cart</h3>
+          <p id="cartRestName" class="text-xs text-gray-500"></p>
+        </div>
+        <button onclick="toggleCart(false)"
+          class="text-gray-400 hover:text-gray-800 text-2xl font-bold">&times;</button>
+      </div>
+
+      <div id="cartItems" class="flex-1 overflow-y-auto p-5 space-y-3"></div>
+
+      <div id="cartFooter" class="p-5 border-t bg-gray-50 hidden overflow-y-auto max-h-[65vh]">
+        <!-- Coupon Section -->
+        <div class="mb-4 bg-white p-3 rounded-xl border border-dashed border-red-300">
+          <div class="flex gap-2">
+            <input id="couponInput" type="text" placeholder="Enter coupon (e.g. FAST50)"
+              class="flex-1 px-3 py-1.5 border rounded-lg text-xs font-bold uppercase outline-none focus:border-red-500" />
+            <button onclick="applyCoupon()"
+              class="bg-gray-900 hover:bg-black text-white text-xs font-bold px-3.5 py-1.5 rounded-lg">
+              Apply
+            </button>
+          </div>
+          <div id="appliedCouponBar"
+            class="hidden mt-2 flex items-center justify-between bg-green-50 border border-green-200 px-2.5 py-1.5 rounded-lg text-xs">
+            <span id="appliedCouponText" class="font-bold text-green-700"></span>
+            <button onclick="removeCoupon()" class="text-red-600 font-bold hover:underline">Remove</button>
+          </div>
+          <div id="availableCouponsBox" class="mt-2 flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- Bill Summary -->
+        <div class="space-y-1.5 text-sm mb-4">
+          <div class="flex justify-between text-gray-600"><span>Item Total</span><span id="subtotalText">₹0</span></div>
+          <div id="discountRow" class="hidden flex justify-between text-green-600 font-bold">
+            <span>Coupon Discount</span><span id="discountText">-₹0</span>
+          </div>
+          <div class="flex justify-between text-gray-600"><span>Delivery Partner Fee</span><span>₹30</span></div>
+          <div class="flex justify-between text-base font-extrabold pt-2 border-t"><span>To Pay</span><span
+              id="totalText">₹0</span></div>
+        </div>
+
+        <div class="space-y-2 mb-3">
+          <input id="checkoutPhone" type="text" placeholder="Phone Number (e.g. 9876543210)"
+            class="w-full px-3 py-2 border rounded-xl text-sm outline-none focus:border-red-500" />
+          <textarea id="checkoutAddress" rows="2" placeholder="Full Delivery Address (House No, Street, Landmark)"
+            class="w-full px-3 py-2 border rounded-xl text-sm outline-none focus:border-red-500"></textarea>
+          <select id="checkoutPayment"
+            class="w-full px-3 py-2 border rounded-xl text-sm bg-white outline-none focus:border-red-500">
+            <option value="COD">Cash on Delivery (COD)</option>
+            <option value="UPI">UPI (Pay on Delivery / Online)</option>
+          </select>
+        </div>
+
+        <button onclick="placeOrder()" class="w-full brand-red text-white font-bold py-3 rounded-xl shadow transition">
+          Place Order →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Auth Modal -->
+  <div id="authModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/50">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl relative">
+      <button onclick="closeAuthModal()"
+        class="absolute right-4 top-4 text-gray-400 hover:text-gray-700 text-2xl">&times;</button>
+      <h3 id="authTitle" class="text-2xl font-extrabold mb-1">Welcome to Fast Cook</h3>
+      <p id="authSub" class="text-sm text-gray-500 mb-5">Login to place orders and track live delivery.</p>
+
+      <form id="authForm" onsubmit="handleAuth(event)" class="space-y-3">
+        <input id="authName" type="text" placeholder="Full Name"
+          class="hidden w-full px-3.5 py-2.5 border rounded-xl text-sm outline-none focus:border-red-500" />
+        <input id="authPhone" type="text" placeholder="Phone Number"
+          class="hidden w-full px-3.5 py-2.5 border rounded-xl text-sm outline-none focus:border-red-500" />
+        <input id="authEmail" type="email" required placeholder="Email Address"
+          class="w-full px-3.5 py-2.5 border rounded-xl text-sm outline-none focus:border-red-500" />
+        <input id="authPassword" type="password" required placeholder="Password"
+          class="w-full px-3.5 py-2.5 border rounded-xl text-sm outline-none focus:border-red-500" />
+        <button type="submit" id="authSubmitBtn"
+          class="w-full brand-red text-white font-bold py-2.5 rounded-xl transition">Login</button>
+      </form>
+
+      <p class="mt-4 text-center text-sm text-gray-600">
+        <span id="authToggleText">New to Fast Cook?</span>
+        <button onclick="toggleAuthMode()" id="authToggleBtn"
+          class="brand-red-text font-bold hover:underline ml-1">Create Account</button>
+      </p>
+    </div>
+  </div>
+
+  <!-- My Orders Modal -->
+  <div id="ordersModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/50">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl">
+      <div class="p-5 border-b flex items-center justify-between">
+        <h3 class="text-xl font-extrabold">My Orders & Live Status</h3>
+        <div class="flex items-center gap-3">
+          <button onclick="loadMyOrders()" class="text-xs font-bold text-red-600 hover:underline">↻ Refresh
+            Status</button>
+          <button onclick="closeOrdersModal()" class="text-gray-400 hover:text-gray-800 text-2xl">&times;</button>
+        </div>
+      </div>
+      <div id="myOrdersList" class="p-5 overflow-y-auto space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast"
+    class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-gray-900 text-white px-5 py-2.5 rounded-xl text-sm font-semibold shadow-lg hidden z-50">
+  </div>
+
+  <script>
+    const API = 'http://localhost:5000/api';
+    let currentUser = JSON.parse(localStorage.getItem('fc_user') || 'null');
+    let token = localStorage.getItem('fc_token') || '';
+    let currentRestaurant = null;
+    let cart = JSON.parse(localStorage.getItem('fc_cart') || '{"restaurant_id":null,"restaurant_name":"","items":[]}');
+    let appliedCoupon = null;
+    let activeCoupons = [];
+    let isRegisterMode = false;
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 2800);
+    }
+
+    function getSubtotal() {
+      return cart.items.reduce((sum, i) => sum + i.price * i.quantity, 0);
+    }
+
+    async function loadActiveCoupons() {
+      try {
+        const res = await fetch(`${API}/coupons/active`);
+        activeCoupons = await res.json();
+        renderCouponChips();
+      } catch { }
+    }
+
+    function renderCouponChips() {
+      const box = document.getElementById('availableCouponsBox');
+      if (!activeCoupons.length) {
+        box.innerHTML = '';
+        return;
+      }
+      box.innerHTML = activeCoupons.map(c => {
+        const label = c.discount_type === 'PERCENT' ? `${c.discount_value}% OFF` : `₹${c.discount_value} OFF`;
+        return `
+          <button onclick="quickApplyCoupon('${c.code}')"
+            class="text-[11px] bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 px-2 py-1 rounded-lg font-bold transition">
+            🎟️ ${c.code} (${label}, min ₹${c.min_order})
+          </button>`;
+      }).join('');
+    }
+
+    function quickApplyCoupon(code) {
+      document.getElementById('couponInput').value = code;
+      applyCoupon();
+    }
+
+    async function applyCoupon(silent = false) {
+      const code = document.getElementById('couponInput').value.trim().toUpperCase();
+      if (!code) return !silent && showToast('Coupon code type karein');
+      const subtotal = getSubtotal();
+
+      const res = await fetch(`${API}/coupons/validate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, subtotal })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        appliedCoupon = null;
+        renderCart();
+        if (!silent) showToast(data.error || 'Invalid coupon');
+        return;
+      }
+      appliedCoupon = { code: data.code, discount: data.discount };
+      renderCart();
+      if (!silent) showToast(`🎉 ${data.message}`);
+    }
+
+    function removeCoupon() {
+      appliedCoupon = null;
+      document.getElementById('couponInput').value = '';
+      renderCart();
+      showToast('Coupon removed');
+    }
+
+    function updateAuthUI() {
+      const area = document.getElementById('authArea');
+      const ordersBtn = document.getElementById('ordersBtn');
+      if (currentUser && token) {
+        ordersBtn.classList.remove('hidden');
+        area.innerHTML = `
+          <div class="flex items-center gap-2">
+            <span class="hidden sm:inline text-sm font-bold text-gray-800">Hi, ${currentUser.name.split(' ')[0]}</span>
+            <button onclick="logout()" class="text-xs font-bold border border-gray-300 hover:border-red-500 hover:text-red-600 px-3 py-1.5 rounded-lg">Logout</button>
+          </div>`;
+        if (currentUser.phone) document.getElementById('checkoutPhone').value = currentUser.phone;
+      } else {
+        ordersBtn.classList.add('hidden');
+        area.innerHTML = `<button onclick="openAuthModal()" class="brand-red text-white text-sm font-semibold px-4 py-2 rounded-xl transition">Login</button>`;
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem('fc_user');
+      localStorage.removeItem('fc_token');
+      currentUser = null;
+      token = '';
+      updateAuthUI();
+      showToast('Logged out successfully');
+    }
+
+    async function loadRestaurants(search = '') {
+      const grid = document.getElementById('restaurantGrid');
+      grid.innerHTML = '<p class="text-gray-400 col-span-full">Loading restaurants...</p>';
+      try {
+        const res = await fetch(`${API}/restaurants?search=${encodeURIComponent(search)}`);
+        const data = await res.json();
+        if (!data.length) {
+          grid.innerHTML = '<p class="text-gray-500 col-span-full text-center py-10">No restaurants found.</p>';
+          return;
+        }
+        grid.innerHTML = data.map(r => `
+          <div onclick="${r.is_open ? `openRestaurant(${r.id})` : `showToast('Restaurant is currently closed')`}"
+            class="bg-white rounded-2xl overflow-hidden border border-gray-200 hover:shadow-xl transition cursor-pointer group ${r.is_open ? '' : 'opacity-65 grayscale'}">
+            <div class="relative h-48 overflow-hidden">
+              <img src="${r.image_url || 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=600'}" alt="${r.name}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+              <span class="absolute top-3 right-3 px-2.5 py-1 rounded-lg text-xs font-bold ${r.is_open ? 'bg-green-600 text-white' : 'bg-gray-900 text-white'}">
+                ${r.is_open ? 'OPEN' : 'CLOSED'}
+              </span>
+              <span class="absolute bottom-3 left-3 bg-white/95 text-gray-900 text-xs font-bold px-2.5 py-1 rounded-lg shadow">
+                ⏱ ${r.delivery_time}
+              </span>
+            </div>
+            <div class="p-4">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-lg font-extrabold text-gray-900 truncate">${r.name}</h3>
+                <span class="bg-green-700 text-white text-xs font-bold px-2 py-0.5 rounded-md">★ ${r.rating}</span>
+              </div>
+              <p class="text-sm text-gray-500 truncate mt-1">${r.cuisine}</p>
+              <p class="text-xs text-gray-400 mt-1">📍 ${r.address}</p>
+            </div>
+          </div>
+        `).join('');
+      } catch {
+        grid.innerHTML = '<p class="text-red-500 col-span-full">Backend server connect nahi ho raha (http://localhost:5000 check karein).</p>';
+      }
+    }
+
+    async function openRestaurant(id) {
+      const res = await fetch(`${API}/restaurants/${id}`);
+      currentRestaurant = await res.json();
+      document.getElementById('heroSection').classList.add('hidden');
+      document.getElementById('restaurantsView').classList.add('hidden');
+      document.getElementById('menuView').classList.remove('hidden');
+
+      document.getElementById('restaurantHeader').innerHTML = `
+        <div class="flex flex-col md:flex-row">
+          <img src="${currentRestaurant.image_url || 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=600'}" class="w-full md:w-72 h-48 object-cover" />
+          <div class="p-5 flex-1 flex flex-col justify-center">
+            <div class="flex items-center gap-3">
+              <h2 class="text-2xl md:text-3xl font-extrabold">${currentRestaurant.name}</h2>
+              <span class="bg-green-700 text-white text-xs font-bold px-2.5 py-1 rounded-lg">★ ${currentRestaurant.rating}</span>
+            </div>
+            <p class="text-gray-600 mt-1">${currentRestaurant.cuisine}</p>
+            <p class="text-sm text-gray-400 mt-1">📍 ${currentRestaurant.address} • ⏱ ${currentRestaurant.delivery_time}</p>
+          </div>
+        </div>`;
+      renderMenuItems();
+      window.scrollTo(0, 0);
+    }
+
+    function renderMenuItems() {
+      const vegOnly = document.getElementById('vegOnlyToggle').checked;
+      const items = (currentRestaurant.menu || []).filter(m => m.is_available && (!vegOnly || m.is_veg));
+      const container = document.getElementById('menuList');
+      if (!items.length) {
+        container.innerHTML = '<p class="text-gray-500 col-span-full py-6">Is filter mein koi dish available nahi hai.</p>';
+        return;
+      }
+      container.innerHTML = items.map(item => `
+        <div class="bg-white p-4 rounded-2xl border border-gray-200 flex items-center justify-between gap-4 hover:shadow-md transition">
+          <div class="flex-1">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold">${item.is_veg ? '🟢' : '🔴'}</span>
+              <span class="text-xs font-semibold text-gray-400 uppercase">${item.category}</span>
+            </div>
+            <h4 class="font-bold text-gray-900 mt-1">${item.name}</h4>
+            <p class="text-base font-extrabold text-gray-900 mt-1">₹${item.price}</p>
+          </div>
+          <div class="flex flex-col items-center gap-2">
+            <img src="${item.image_url || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=300'}" class="w-24 h-20 rounded-xl object-cover border" />
+            <button onclick='addToCart(${JSON.stringify({ id: item.id, name: item.name, price: item.price })})'
+              class="w-24 bg-red-50 hover:bg-[#E23744] text-[#E23744] hover:text-white border border-red-200 font-bold text-xs py-1.5 rounded-lg transition">
+              + ADD
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function showHome() {
+      document.getElementById('heroSection').classList.remove('hidden');
+      document.getElementById('restaurantsView').classList.remove('hidden');
+      document.getElementById('menuView').classList.add('hidden');
+    }
+
+    function addToCart(item) {
+      if (cart.restaurant_id && cart.restaurant_id !== currentRestaurant.id && cart.items.length > 0) {
+        if (!confirm(`Your cart has items from "${cart.restaurant_name}". Clear cart and add from "${currentRestaurant.name}"?`)) return;
+        cart.items = [];
+        appliedCoupon = null;
+      }
+      cart.restaurant_id = currentRestaurant.id;
+      cart.restaurant_name = currentRestaurant.name;
+      const existing = cart.items.find(i => i.menu_item_id === item.id);
+      if (existing) existing.quantity += 1;
+      else cart.items.push({ menu_item_id: item.id, name: item.name, price: item.price, quantity: 1 });
+      saveCart();
+      showToast(`${item.name} added to cart`);
+    }
+
+    function updateQty(index, delta) {
+      cart.items[index].quantity += delta;
+      if (cart.items[index].quantity <= 0) cart.items.splice(index, 1);
+      if (cart.items.length === 0) {
+        cart.restaurant_id = null;
+        cart.restaurant_name = '';
+        appliedCoupon = null;
+      }
+      saveCart();
+      if (appliedCoupon) applyCoupon(true);
+    }
+
+    function saveCart() {
+      localStorage.setItem('fc_cart', JSON.stringify(cart));
+      renderCart();
+    }
+
+    function renderCart() {
+      const totalItems = cart.items.reduce((s, i) => s + i.quantity, 0);
+      document.getElementById('cartBadge').textContent = totalItems;
+      document.getElementById('cartRestName').textContent = cart.restaurant_name ? `From ${cart.restaurant_name}` : 'Add tasty dishes to start';
+
+      const container = document.getElementById('cartItems');
+      const footer = document.getElementById('cartFooter');
+      if (!cart.items.length) {
+        container.innerHTML = '<div class="text-center py-16 text-gray-400"><div class="text-5xl mb-2">🍽️</div><p class="font-semibold">Your cart is empty</p></div>';
+        footer.classList.add('hidden');
+        return;
+      }
+
+      footer.classList.remove('hidden');
+      const subtotal = getSubtotal();
+      container.innerHTML = cart.items.map((item, idx) => `
+        <div class="flex items-center justify-between bg-gray-50 p-3 rounded-xl border">
+          <div>
+            <p class="font-bold text-sm">${item.name}</p>
+            <p class="text-xs text-gray-500">₹${item.price} × ${item.quantity} = ₹${item.price * item.quantity}</p>
+          </div>
+          <div class="flex items-center gap-2 bg-white border rounded-lg px-2 py-1">
+            <button onclick="updateQty(${idx}, -1)" class="font-bold text-red-600 px-1">−</button>
+            <span class="text-sm font-bold">${item.quantity}</span>
+            <button onclick="updateQty(${idx}, 1)" class="font-bold text-green-600 px-1">+</button>
+          </div>
+        </div>
+      `).join('');
+
+      const discount = appliedCoupon ? appliedCoupon.discount : 0;
+      const bar = document.getElementById('appliedCouponBar');
+      const discRow = document.getElementById('discountRow');
+      if (appliedCoupon) {
+        bar.classList.remove('hidden');
+        document.getElementById('appliedCouponText').textContent = `✅ ${appliedCoupon.code} applied (Saved ₹${discount})`;
+        discRow.classList.remove('hidden');
+        document.getElementById('discountText').textContent = `-₹${discount}`;
+      } else {
+        bar.classList.add('hidden');
+        discRow.classList.add('hidden');
+      }
+
+      document.getElementById('subtotalText').textContent = `₹${subtotal}`;
+      document.getElementById('totalText').textContent = `₹${Math.max(0, subtotal - discount) + 30}`;
+    }
+
+    function toggleCart(open) {
+      document.getElementById('cartDrawer').classList.toggle('hidden', !open);
+      if (open) {
+        loadActiveCoupons();
+        renderCart();
+      }
+    }
+
+    async function placeOrder() {
+      if (!token) {
+        toggleCart(false);
+        openAuthModal();
+        showToast('Order karne ke liye pehle login karein');
+        return;
+      }
+      const phone = document.getElementById('checkoutPhone').value.trim();
+      const address = document.getElementById('checkoutAddress').value.trim();
+      const payment_method = document.getElementById('checkoutPayment').value;
+      if (!phone || !address) return showToast('Phone number aur delivery address bharein');
+
+      const res = await fetch(`${API}/orders`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({
+          restaurant_id: cart.restaurant_id,
+          customer_phone: phone,
+          delivery_address: address,
+          payment_method,
+          coupon_code: appliedCoupon ? appliedCoupon.code : null,
+          items: cart.items.map(i => ({ menu_item_id: i.menu_item_id, quantity: i.quantity }))
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) return showToast(data.error || 'Order failed');
+
+      cart = { restaurant_id: null, restaurant_name: '', items: [] };
+      appliedCoupon = null;
+      document.getElementById('couponInput').value = '';
+      saveCart();
+      toggleCart(false);
+      showToast(`🎉 Order #${data.order_id} placed! Total: ₹${data.total_amount}`);
+      openOrdersModal();
+    }
+
+    function openAuthModal() { document.getElementById('authModal').classList.remove('hidden'); }
+    function closeAuthModal() { document.getElementById('authModal').classList.add('hidden'); }
+
+    function toggleAuthMode() {
+      isRegisterMode = !isRegisterMode;
+      document.getElementById('authName').classList.toggle('hidden', !isRegisterMode);
+      document.getElementById('authPhone').classList.toggle('hidden', !isRegisterMode);
+      document.getElementById('authTitle').textContent = isRegisterMode ? 'Create Fast Cook Account' : 'Welcome to Fast Cook';
+      document.getElementById('authSubmitBtn').textContent = isRegisterMode ? 'Sign Up' : 'Login';
+      document.getElementById('authToggleText').textContent = isRegisterMode ? 'Already have an account?' : 'New to Fast Cook?';
+      document.getElementById('authToggleBtn').textContent = isRegisterMode ? 'Login' : 'Create Account';
+    }
+
+    async function handleAuth(e) {
+      e.preventDefault();
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
+      const body = isRegisterMode
+        ? { name: document.getElementById('authName').value.trim(), phone: document.getElementById('authPhone').value.trim(), email, password }
+        : { email, password };
+
+      const res = await fetch(`${API}/auth/${isRegisterMode ? 'register' : 'login'}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      if (!res.ok) return showToast(data.error || 'Authentication failed');
+
+      token = data.token;
+      currentUser = data.user;
+      localStorage.setItem('fc_token', token);
+      localStorage.setItem('fc_user', JSON.stringify(currentUser));
+      updateAuthUI();
+      closeAuthModal();
+      showToast(`Welcome, ${currentUser.name}!`);
+    }
+
+    function openOrdersModal() {
+      document.getElementById('ordersModal').classList.remove('hidden');
+      loadMyOrders();
+    }
+    function closeOrdersModal() { document.getElementById('ordersModal').classList.add('hidden'); }
+
+    async function loadMyOrders() {
+      const list = document.getElementById('myOrdersList');
+      list.innerHTML = '<p class="text-gray-400">Loading your orders...</p>';
+      const res = await fetch(`${API}/my-orders`, { headers: { 'Authorization': `Bearer ${token}` } });
+      const orders = await res.json();
+      if (!orders.length) {
+        list.innerHTML = '<p class="text-center text-gray-400 py-8">Abhi tak koi order place nahi kiya gaya hai.</p>';
+        return;
+      }
+      const badgeColor = {
+        'Placed': 'bg-blue-100 text-blue-700',
+        'Preparing': 'bg-yellow-100 text-yellow-800',
+        'Out for Delivery': 'bg-purple-100 text-purple-700',
+        'Delivered': 'bg-green-100 text-green-700',
+        'Cancelled': 'bg-red-100 text-red-700'
+      };
+      list.innerHTML = orders.map(o => `
+        <div class="border rounded-2xl p-4 bg-gray-50">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-xs font-bold text-gray-400">ORDER #${o.id}</span>
+              <h4 class="font-extrabold text-gray-900">${o.restaurant_name}</h4>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-bold ${badgeColor[o.status] || 'bg-gray-200'}">${o.status}</span>
+          </div>
+          <div class="mt-2 text-sm text-gray-600">
+            ${o.items.map(i => `${i.quantity}× ${i.name}`).join(', ')}
+          </div>
+          ${o.coupon_code ? `<div class="mt-1.5 text-xs font-bold text-green-700">🎟️ Saved ₹${o.discount_amount} with ${o.coupon_code}</div>` : ''}
+          <div class="mt-3 pt-2 border-t flex items-center justify-between text-xs text-gray-500">
+            <span>📍 ${o.delivery_address} (${o.payment_method})</span>
+            <span class="text-sm font-extrabold text-gray-900">₹${o.total_amount}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    updateAuthUI();
+    renderCart();
+    loadRestaurants();
+    loadActiveCoupons();
+
+  </script>
+</body>
+
+</html>
